@@ -23,8 +23,8 @@ object SettingsViewFingerprint : Fingerprint(
 )
 
 /**
- * Sets up the cover image on a book's page. Its URL parameter is the one
- * Goodreads turns into a small thumbnail; the patch loads the original instead.
+ * Loads the cover on a book's page. Its parameters are the cover ImageView,
+ * the cover URL and the book's title.
  */
 object BookImageFingerprint : Fingerprint(
     definingClass = "Lcom/goodreads/kindle/ui/sections/BookHeaderSection;",

@@ -38,14 +38,23 @@ public final class AkamiHooks {
         }
     }
 
-    /** Called when the book page binds its cover image (before the size is chosen). */
-    public static void onBookCover(ImageView view, String url, String title) {
-        CoverTools.onBookCover(view, url, title);
+    /** Called with the cover URL of a book's page; returns the URL that should be loaded. */
+    public static String coverUrl(ImageView cover, String url) {
+        try {
+            return CoverTools.coverUrl(cover, url);
+        } catch (Throwable t) {
+            Log.w(TAG, "coverUrl failed", t);
+            return url;
+        }
     }
 
-    /** Called with the cover URL right before Goodreads loads it; returns the URL to load. */
-    public static String coverUrl(ImageView view, String url) {
-        return CoverTools.coverUrl(view, url);
+    /** Called after the cover of a book's page was set up. */
+    public static void onBookCover(ImageView cover, String url, String title) {
+        try {
+            CoverTools.onBookCover(cover, url, title);
+        } catch (Throwable t) {
+            Log.w(TAG, "onBookCover failed", t);
+        }
     }
 
     private static final class Lifecycle implements Application.ActivityLifecycleCallbacks {

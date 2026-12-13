@@ -92,7 +92,7 @@ final class SettingsEntry {
         texts.addView(title);
 
         TextView subtitle = new TextView(context);
-        subtitle.setText("Custom font and tweaks");
+        subtitle.setText("Font, book covers and more");
         subtitle.setTextColor(subColor);
         subtitle.setTextSize(13);
         texts.addView(subtitle);

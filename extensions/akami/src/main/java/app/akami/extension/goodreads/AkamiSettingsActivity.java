@@ -9,6 +9,7 @@ import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
 import android.os.Bundle;
+import android.provider.DocumentsContract;
 import android.provider.OpenableColumns;
 import android.view.Gravity;
 import android.view.View;
@@ -29,6 +30,7 @@ import java.io.OutputStream;
 /** The "Akami's settings" screen. Every Akami feature gets its own switch here. */
 public class AkamiSettingsActivity extends Activity {
     private static final int REQUEST_FONT = 4711;
+    private static final int REQUEST_FOLDER = 4712;
 
     private int bg;
     private int fg;
@@ -37,9 +39,9 @@ public class AkamiSettingsActivity extends Activity {
     private int accent;
 
     private TextView fontStatus;
+    private TextView folderStatus;
     private Switch fontSwitch;
     private boolean updatingSwitch;
-    private View radiusRow;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -66,6 +68,7 @@ public class AkamiSettingsActivity extends Activity {
         root.addView(header);
         root.addView(text("Changes made to Goodreads by Akami's patches.", 14, sub, false));
 
+        // ------------------------------------------------------------ font
         root.addView(sectionTitle("Font"));
 
         LinearLayout fontCard = card();
@@ -81,7 +84,7 @@ public class AkamiSettingsActivity extends Activity {
                     return;
                 }
                 if (checked && !AkamiPrefs.fontFile(AkamiSettingsActivity.this).isFile()) {
-                    setSwitch(false);
+                    setFontSwitch(false);
                     toast("Choose a font file first.");
                     return;
                 }
@@ -115,7 +118,9 @@ public class AkamiSettingsActivity extends Activity {
         fontStatus.setPadding(dp(4), dp(8), dp(4), 0);
         root.addView(fontStatus);
 
+        // ------------------------------------------------------------ covers
         root.addView(sectionTitle("Book covers"));
+
         LinearLayout coverCard = card();
         coverCard.addView(prefSwitchRow(
                 "Full-quality covers",
@@ -124,34 +129,39 @@ public class AkamiSettingsActivity extends Activity {
         coverCard.addView(divider());
         coverCard.addView(prefSwitchRow(
                 "Download button",
-                "Shows a download button on the cover. Saves it to Pictures/Akami.",
+                "Shows a download button on the cover. Long-pressing the cover saves it too.",
                 AkamiPrefs.KEY_COVER_SAVE));
         coverCard.addView(divider());
         coverCard.addView(prefSwitchRow(
                 "Quick actions button",
-                "A button on the cover to copy or share the book's title, or search it on the web.",
+                "A button on the cover to copy or share the book's title, search it on the web, or find its quotes.",
                 AkamiPrefs.KEY_COVER_MENU));
         coverCard.addView(divider());
-        coverCard.addView(prefSwitchRow(
-                "Rounded cover corners",
-                "Gives the cover on a book's page a softer, more modern look.",
-                AkamiPrefs.KEY_COVER_ROUND));
-        coverCard.addView(divider());
-        radiusRow = actionRow("Corner size", "", new View.OnClickListener() {
+        coverCard.addView(actionRow("Save folder", "Choose where downloaded covers are saved.", new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                String current = AkamiPrefs.getString(AkamiSettingsActivity.this, AkamiPrefs.KEY_COVER_RADIUS, "medium");
-                String next = "small".equals(current) ? "medium" : "medium".equals(current) ? "large" : "small";
-                AkamiPrefs.setString(AkamiSettingsActivity.this, AkamiPrefs.KEY_COVER_RADIUS, next);
-                updateRadiusText();
+                pickFolder();
             }
-        });
-        coverCard.addView(radiusRow);
+        }));
+        coverCard.addView(divider());
+        coverCard.addView(actionRow("Use default folder", "Pictures/Akami.", new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                AkamiPrefs.setString(AkamiSettingsActivity.this, AkamiPrefs.KEY_COVER_DIR_URI, null);
+                AkamiPrefs.setString(AkamiSettingsActivity.this, AkamiPrefs.KEY_COVER_DIR_NAME, null);
+                updateFolderStatus();
+                toast("Covers will be saved to Pictures/Akami.");
+            }
+        }));
         root.addView(coverCard);
-        TextView coverNote = text("Open the book page again after changing these.", 13, sub, false);
-        coverNote.setPadding(dp(4), dp(8), dp(4), 0);
-        root.addView(coverNote);
-        updateRadiusText();
+
+        folderStatus = text("", 13, sub, false);
+        folderStatus.setPadding(dp(4), dp(8), dp(4), 0);
+        root.addView(folderStatus);
+
+        TextView hint = text("Open the book page again after changing these.", 13, sub, false);
+        hint.setPadding(dp(4), dp(8), dp(4), 0);
+        root.addView(hint);
 
         ScrollView scroll = new ScrollView(this);
         scroll.setFillViewport(true);
@@ -171,9 +181,10 @@ public class AkamiSettingsActivity extends Activity {
         });
         setContentView(scroll);
 
-        setSwitch(AkamiPrefs.getBoolean(this, AkamiPrefs.KEY_FONT_ENABLED, false)
+        setFontSwitch(AkamiPrefs.getBoolean(this, AkamiPrefs.KEY_FONT_ENABLED, false)
                 && AkamiPrefs.fontFile(this).isFile());
         updateFontStatus();
+        updateFolderStatus();
     }
 
     // ---------------------------------------------------------------- font
@@ -193,13 +204,34 @@ public class AkamiSettingsActivity extends Activity {
         }
     }
 
+    private void pickFolder() {
+        Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);
+        intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION
+                | Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+                | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION
+                | Intent.FLAG_GRANT_PREFIX_URI_PERMISSION);
+        try {
+            startActivityForResult(intent, REQUEST_FOLDER);
+        } catch (Throwable t) {
+            toast("No folder picker is available on this device.");
+        }
+    }
+
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
-        if (requestCode != REQUEST_FONT || resultCode != RESULT_OK || data == null || data.getData() == null) {
+        if (resultCode != RESULT_OK || data == null || data.getData() == null) {
             return;
         }
         final Uri uri = data.getData();
+
+        if (requestCode == REQUEST_FOLDER) {
+            saveFolder(uri, data.getFlags());
+            return;
+        }
+        if (requestCode != REQUEST_FONT) {
+            return;
+        }
         final Context context = getApplicationContext();
         new Thread(new Runnable() {
             @Override
@@ -211,7 +243,7 @@ public class AkamiSettingsActivity extends Activity {
                         if (error != null) {
                             toast(error);
                         } else {
-                            setSwitch(true);
+                            setFontSwitch(true);
                             FontApplier.refresh(AkamiSettingsActivity.this);
                             toast("Font applied.");
                         }
@@ -220,6 +252,49 @@ public class AkamiSettingsActivity extends Activity {
                 });
             }
         }).start();
+    }
+
+    private void saveFolder(Uri uri, int flags) {
+        try {
+            int grant = flags & (Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
+            getContentResolver().takePersistableUriPermission(uri,
+                    grant != 0 ? grant : (Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION));
+        } catch (Throwable t) {
+            toast("Could not keep access to that folder.");
+            return;
+        }
+        AkamiPrefs.setString(this, AkamiPrefs.KEY_COVER_DIR_URI, uri.toString());
+        AkamiPrefs.setString(this, AkamiPrefs.KEY_COVER_DIR_NAME, folderName(uri));
+        updateFolderStatus();
+        toast("Save folder set.");
+    }
+
+    private String folderName(Uri tree) {
+        Cursor cursor = null;
+        try {
+            Uri document = DocumentsContract.buildDocumentUriUsingTree(tree, DocumentsContract.getTreeDocumentId(tree));
+            cursor = getContentResolver().query(document,
+                    new String[]{DocumentsContract.Document.COLUMN_DISPLAY_NAME}, null, null, null);
+            if (cursor != null && cursor.moveToFirst()) {
+                String name = cursor.getString(0);
+                if (name != null && name.length() > 0) {
+                    return name;
+                }
+            }
+        } catch (Throwable ignored) {
+            // Fall through to the document id.
+        } finally {
+            if (cursor != null) {
+                cursor.close();
+            }
+        }
+        try {
+            String id = DocumentsContract.getTreeDocumentId(tree);
+            int colon = id.indexOf(':');
+            return colon >= 0 && colon < id.length() - 1 ? id.substring(colon + 1) : id;
+        } catch (Throwable t) {
+            return "your folder";
+        }
     }
 
     /** Copies the picked file into the app's storage. Returns an error message, or null on success. */
@@ -295,7 +370,7 @@ public class AkamiSettingsActivity extends Activity {
         }
         AkamiPrefs.setBoolean(this, AkamiPrefs.KEY_FONT_ENABLED, false);
         AkamiPrefs.setString(this, AkamiPrefs.KEY_FONT_NAME, null);
-        setSwitch(false);
+        setFontSwitch(false);
         updateFontStatus();
         toast("Font removed. Restart the app to go back to the original font.");
     }
@@ -310,14 +385,17 @@ public class AkamiSettingsActivity extends Activity {
         }
     }
 
-    private void updateRadiusText() {
-        String size = AkamiPrefs.getString(this, AkamiPrefs.KEY_COVER_RADIUS, "medium");
-        String label = "small".equals(size) ? "Small" : "large".equals(size) ? "Large" : "Medium";
-        ViewGroup row = (ViewGroup) radiusRow;
-        ((TextView) row.getChildAt(1)).setText(label + " \u2014 tap to change");
+    private void updateFolderStatus() {
+        String uri = AkamiPrefs.getString(this, AkamiPrefs.KEY_COVER_DIR_URI, null);
+        String name = AkamiPrefs.getString(this, AkamiPrefs.KEY_COVER_DIR_NAME, null);
+        if (uri == null || uri.length() == 0) {
+            folderStatus.setText("Covers are saved to Pictures/Akami.");
+        } else {
+            folderStatus.setText("Covers are saved to: " + (name == null ? "your folder" : name));
+        }
     }
 
-    private void setSwitch(boolean checked) {
+    private void setFontSwitch(boolean checked) {
         updatingSwitch = true;
         fontSwitch.setChecked(checked);
         updatingSwitch = false;
@@ -377,7 +455,7 @@ public class AkamiSettingsActivity extends Activity {
         return row;
     }
 
-    /** A switch row that reads and writes a boolean preference (on by default). */
+    /** A row with a switch that is saved straight into the preference with the given key (on by default). */
     private View prefSwitchRow(String title, String subtitle, final String key) {
         Switch toggle = new Switch(this);
         toggle.setChecked(AkamiPrefs.getBoolean(this, key, true));
