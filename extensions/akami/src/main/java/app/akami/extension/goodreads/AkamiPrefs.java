@@ -13,6 +13,9 @@ public final class AkamiPrefs {
     public static final String KEY_FONT_NAME = "font_name";
     public static final String KEY_COVER_HD = "cover_hd";
     public static final String KEY_COVER_SAVE = "cover_save";
+    public static final String KEY_COVER_MENU = "cover_menu";
+    public static final String KEY_COVER_ROUND = "cover_round";
+    public static final String KEY_COVER_RADIUS = "cover_radius";
 
     private AkamiPrefs() {
     }

@@ -64,8 +64,8 @@ val akamiSettingsPatch = patch(
             )
         }
 
-        // 4. Book covers: load the original image and allow saving it with a long press.
-        //    setupBookImage(ImageView p1, String p2 = cover url, String p3 = description)
+        // 4. Book covers: load the original image and add a download button.
+        //    setupBookImage(ImageView p1, String p2 = cover url, String p3 = book title)
         val coverMethod = BookImageFingerprint.method
         val sizedIndex = coverMethod.instructions
             .indexOfFirst { it.opcode == Opcode.MOVE_RESULT_OBJECT }
@@ -82,10 +82,10 @@ val akamiSettingsPatch = patch(
             "invoke-static { p1, p2 }, $EXTENSION_CLASS->coverUrl(Landroid/widget/ImageView;Ljava/lang/String;)Ljava/lang/String;"
         )
 
-        // Long press on the cover saves it; runs first, while p2 still holds the raw URL.
+        // Adds the download / quick-actions buttons to the cover; runs first, while p2 still holds the raw URL.
         coverMethod.addInstruction(
             0,
-            "invoke-static { p1, p2 }, $EXTENSION_CLASS->onBookCover(Landroid/widget/ImageView;Ljava/lang/String;)V"
+            "invoke-static { p1, p2, p3 }, $EXTENSION_CLASS->onBookCover(Landroid/widget/ImageView;Ljava/lang/String;Ljava/lang/String;)V"
         )
     }
 }

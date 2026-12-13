@@ -39,6 +39,7 @@ public class AkamiSettingsActivity extends Activity {
     private TextView fontStatus;
     private Switch fontSwitch;
     private boolean updatingSwitch;
+    private View radiusRow;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -122,13 +123,35 @@ public class AkamiSettingsActivity extends Activity {
                 AkamiPrefs.KEY_COVER_HD));
         coverCard.addView(divider());
         coverCard.addView(prefSwitchRow(
-                "Save cover with a long press",
-                "Press and hold a book's cover to save it to Pictures/Akami.",
+                "Download button",
+                "Shows a download button on the cover. Saves it to Pictures/Akami.",
                 AkamiPrefs.KEY_COVER_SAVE));
+        coverCard.addView(divider());
+        coverCard.addView(prefSwitchRow(
+                "Quick actions button",
+                "A button on the cover to copy or share the book's title, or search it on the web.",
+                AkamiPrefs.KEY_COVER_MENU));
+        coverCard.addView(divider());
+        coverCard.addView(prefSwitchRow(
+                "Rounded cover corners",
+                "Gives the cover on a book's page a softer, more modern look.",
+                AkamiPrefs.KEY_COVER_ROUND));
+        coverCard.addView(divider());
+        radiusRow = actionRow("Corner size", "", new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                String current = AkamiPrefs.getString(AkamiSettingsActivity.this, AkamiPrefs.KEY_COVER_RADIUS, "medium");
+                String next = "small".equals(current) ? "medium" : "medium".equals(current) ? "large" : "small";
+                AkamiPrefs.setString(AkamiSettingsActivity.this, AkamiPrefs.KEY_COVER_RADIUS, next);
+                updateRadiusText();
+            }
+        });
+        coverCard.addView(radiusRow);
         root.addView(coverCard);
         TextView coverNote = text("Open the book page again after changing these.", 13, sub, false);
         coverNote.setPadding(dp(4), dp(8), dp(4), 0);
         root.addView(coverNote);
+        updateRadiusText();
 
         ScrollView scroll = new ScrollView(this);
         scroll.setFillViewport(true);
@@ -285,6 +308,13 @@ public class AkamiSettingsActivity extends Activity {
         } else {
             fontStatus.setText("Selected font: " + (name == null ? "Custom font" : name));
         }
+    }
+
+    private void updateRadiusText() {
+        String size = AkamiPrefs.getString(this, AkamiPrefs.KEY_COVER_RADIUS, "medium");
+        String label = "small".equals(size) ? "Small" : "large".equals(size) ? "Large" : "Medium";
+        ViewGroup row = (ViewGroup) radiusRow;
+        ((TextView) row.getChildAt(1)).setText(label + " \u2014 tap to change");
     }
 
     private void setSwitch(boolean checked) {

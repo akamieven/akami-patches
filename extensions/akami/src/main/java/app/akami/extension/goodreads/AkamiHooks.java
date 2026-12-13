@@ -39,8 +39,8 @@ public final class AkamiHooks {
     }
 
     /** Called when the book page binds its cover image (before the size is chosen). */
-    public static void onBookCover(ImageView view, String url) {
-        CoverTools.onBookCover(view, url);
+    public static void onBookCover(ImageView view, String url, String title) {
+        CoverTools.onBookCover(view, url, title);
     }
 
     /** Called with the cover URL right before Goodreads loads it; returns the URL to load. */
