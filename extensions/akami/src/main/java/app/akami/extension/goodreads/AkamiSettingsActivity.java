@@ -114,6 +114,22 @@ public class AkamiSettingsActivity extends Activity {
         fontStatus.setPadding(dp(4), dp(8), dp(4), 0);
         root.addView(fontStatus);
 
+        root.addView(sectionTitle("Book covers"));
+        LinearLayout coverCard = card();
+        coverCard.addView(prefSwitchRow(
+                "Full-quality covers",
+                "Loads the original cover on a book's page instead of the small version.",
+                AkamiPrefs.KEY_COVER_HD));
+        coverCard.addView(divider());
+        coverCard.addView(prefSwitchRow(
+                "Save cover with a long press",
+                "Press and hold a book's cover to save it to Pictures/Akami.",
+                AkamiPrefs.KEY_COVER_SAVE));
+        root.addView(coverCard);
+        TextView coverNote = text("Open the book page again after changing these.", 13, sub, false);
+        coverNote.setPadding(dp(4), dp(8), dp(4), 0);
+        root.addView(coverNote);
+
         ScrollView scroll = new ScrollView(this);
         scroll.setFillViewport(true);
         scroll.addView(root, new ViewGroup.LayoutParams(
@@ -329,6 +345,19 @@ public class AkamiSettingsActivity extends Activity {
         row.addView(texts, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         row.addView(toggle);
         return row;
+    }
+
+    /** A switch row that reads and writes a boolean preference (on by default). */
+    private View prefSwitchRow(String title, String subtitle, final String key) {
+        Switch toggle = new Switch(this);
+        toggle.setChecked(AkamiPrefs.getBoolean(this, key, true));
+        toggle.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {
+            @Override
+            public void onCheckedChanged(CompoundButton button, boolean checked) {
+                AkamiPrefs.setBoolean(AkamiSettingsActivity.this, key, checked);
+            }
+        });
+        return switchRow(title, subtitle, toggle);
     }
 
     private View actionRow(String title, String subtitle, View.OnClickListener listener) {

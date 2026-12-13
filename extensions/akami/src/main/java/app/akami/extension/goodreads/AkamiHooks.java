@@ -6,6 +6,7 @@ import android.content.Context;
 import android.os.Bundle;
 import android.util.Log;
 import android.view.View;
+import android.widget.ImageView;
 
 /** Entry points called from the patched Goodreads code. */
 public final class AkamiHooks {
@@ -35,6 +36,16 @@ public final class AkamiHooks {
         } catch (Throwable t) {
             Log.w(TAG, "onSettingsView failed", t);
         }
+    }
+
+    /** Called when the book page binds its cover image (before the size is chosen). */
+    public static void onBookCover(ImageView view, String url) {
+        CoverTools.onBookCover(view, url);
+    }
+
+    /** Called with the cover URL right before Goodreads loads it; returns the URL to load. */
+    public static String coverUrl(ImageView view, String url) {
+        return CoverTools.coverUrl(view, url);
     }
 
     private static final class Lifecycle implements Application.ActivityLifecycleCallbacks {

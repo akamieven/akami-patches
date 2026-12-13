@@ -17,7 +17,7 @@ private const val SETTINGS_ACTIVITY = "app.akami.extension.goodreads.AkamiSettin
 val akamiSettingsPatch = patch(
     name = "Akami's settings",
     description = "Adds an \"Akami's settings\" screen to Goodreads' Settings. " +
-        "It holds the switches for Akami's changes and lets you choose a custom font file.",
+        "It holds the switches for Akami's changes: a custom font file and full-quality book covers.",
     default = true
 ) {
     compatibleWith(COMPATIBILITY_GOODREADS)
@@ -63,5 +63,29 @@ val akamiSettingsPatch = patch(
                 "invoke-static/range { v$register .. v$register }, $EXTENSION_CLASS->onSettingsView(Landroid/view/View;)V"
             )
         }
+
+        // 4. Book covers: load the original image and allow saving it with a long press.
+        //    setupBookImage(ImageView p1, String p2 = cover url, String p3 = description)
+        val coverMethod = BookImageFingerprint.method
+        val sizedIndex = coverMethod.instructions
+            .indexOfFirst { it.opcode == Opcode.MOVE_RESULT_OBJECT }
+
+        if (sizedIndex < 0) {
+            throw PatchException("Goodreads: BookHeaderSection.setupBookImage has no size-conversion result.")
+        }
+
+        // The first move-result-object stores the sized URL back into p2.
+        // Replace it with the original URL (the second call is inserted first, so it ends up after the first).
+        coverMethod.addInstruction(sizedIndex + 1, "move-result-object p2")
+        coverMethod.addInstruction(
+            sizedIndex + 1,
+            "invoke-static { p1, p2 }, $EXTENSION_CLASS->coverUrl(Landroid/widget/ImageView;Ljava/lang/String;)Ljava/lang/String;"
+        )
+
+        // Long press on the cover saves it; runs first, while p2 still holds the raw URL.
+        coverMethod.addInstruction(
+            0,
+            "invoke-static { p1, p2 }, $EXTENSION_CLASS->onBookCover(Landroid/widget/ImageView;Ljava/lang/String;)V"
+        )
     }
 }

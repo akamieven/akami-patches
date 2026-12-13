@@ -11,6 +11,8 @@ public final class AkamiPrefs {
 
     public static final String KEY_FONT_ENABLED = "font_enabled";
     public static final String KEY_FONT_NAME = "font_name";
+    public static final String KEY_COVER_HD = "cover_hd";
+    public static final String KEY_COVER_SAVE = "cover_save";
 
     private AkamiPrefs() {
     }

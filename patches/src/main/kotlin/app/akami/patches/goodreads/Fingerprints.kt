@@ -21,3 +21,12 @@ object SettingsViewFingerprint : Fingerprint(
     definingClass = "Lcom/goodreads/kindle/ui/fragments/SettingsAndSupportFragment;",
     name = "onCreateView"
 )
+
+/**
+ * Sets up the cover image on a book's page. Its URL parameter is the one
+ * Goodreads turns into a small thumbnail; the patch loads the original instead.
+ */
+object BookImageFingerprint : Fingerprint(
+    definingClass = "Lcom/goodreads/kindle/ui/sections/BookHeaderSection;",
+    name = "setupBookImage"
+)
