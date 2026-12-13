@@ -10,15 +10,14 @@ plugins {
     alias(libs.plugins.animalsniffer)
 }
 
-group = "app.template"
+group = "app.akami"
 
 patches {
-    // TODO: Update this section with your project details.
     about {
-        name = "UserXYZ Patches"
-        description = "Patches for apps I like"
-        source = "git@github.com:UserXYZ/morphe-patches.git"
-        author = "Awesome dev"
+        name = "Akami Patches"
+        description = "Goodreads patches by Akami"
+        source = "git@github.com:akamieven/akami-patches.git"
+        author = "Akami"
         contact = "na"
         website = "na"
         license = "GPLv3"
