@@ -1,1 +1,67 @@
+name: Akami build
 
+on:
+  push:
+    paths:
+      - akami-files.zip
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Apply uploaded files
+        run: |
+          set -e
+          if [ -f akami-files.zip ]; then
+            unzip -o akami-files.zip
+            rm -rf patches/src/main/kotlin/app/template/patches/example
+            sed -i "s#OWNER/akami-patches#${GITHUB_REPOSITORY}#" patches/build.gradle.kts
+            touch extensions/proguard-rules.pro
+            if ! grep -q "app.akami.extension" extensions/proguard-rules.pro; then
+              printf '\n-keep class app.akami.extension.** { *; }\n' >> extensions/proguard-rules.pro
+            fi
+            rm -f akami-files.zip
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add -A
+            git commit -m "chore: apply Akami files [skip ci]" || true
+            git push || true
+          fi
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Build patches
+        run: |
+          chmod +x gradlew
+          ./gradlew buildAndroid --stacktrace
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_ACTOR: ${{ github.actor }}
+          ORG_GRADLE_PROJECT_gpr.user: ${{ github.actor }}
+          ORG_GRADLE_PROJECT_gpr.key: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: List output
+        run: ls -la patches/build/libs
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: akami-patches
+          path: patches/build/libs/*.mpp
+
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: akami-build-${{ github.run_number }}
+          name: Akami patches build ${{ github.run_number }}
+          prerelease: true
+          files: patches/build/libs/*.mpp
