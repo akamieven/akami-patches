@@ -59,7 +59,7 @@ jobs:
           name: akami-patches
           path: patches/build/libs/*.mpp
 
-      - uses: softprops/action-gh-release@v2
+      - uses: softprops/action-gh-release@v3
         with:
           tag_name: akami-build-${{ github.run_number }}
           name: Akami patches build ${{ github.run_number }}
